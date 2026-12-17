@@ -216,5 +216,9 @@ export function pickDays(avail, n) {
 }
 
 // Display name of any exercise id in pt-BR (library or custom).
+// "Não consegui hoje" → a 15-minute version: the first 3 exercises, at most 2 sets each
+// (~6 sets with short rests). Logged as no-evidence, so it never moves the load either way.
+export const shortRoutine = r => ({ ...r, ex: r.ex.slice(0, 3).map(e => ({ ...e, sets: Math.min(e.sets, 2) })) });
+
 export const exName = (id, S) =>
   EX[id]?.pt || (S?.customEx || []).find(c => c.id === id)?.n || Object.values(CUSTOM).find(c => c.id === id)?.n || id;
