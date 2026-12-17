@@ -315,7 +315,17 @@ const routes = {
   'GET /api/me': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
-    json(res, 200, { user: { id: user.id, name: user.name, admin: isAdmin(user) } });
+    json(res, 200, { user: { id: user.id, name: user.name, admin: isAdmin(user), ...(user.phone ? { wa: true } : {}) } });
+  },
+
+  // LGPD: a web user deletes their own account (WhatsApp users can also write APAGAR).
+  // Admins are refused so an instance can't lose its only owner by one tap.
+  'POST /api/account/delete': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    if (isAdmin(user)) return json(res, 403, { error: 'admins cannot delete their own account here' });
+    deleteUser(user.id);
+    json(res, 200, { ok: true }, { 'Set-Cookie': clearCookie });
   },
 
   'POST /api/register/options': async (req, res) => {

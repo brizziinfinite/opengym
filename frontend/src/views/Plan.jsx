@@ -30,6 +30,10 @@ export default function Plan() {
       {coachOn && <button className="iconbtn" onClick={() => nav('/coach')} aria-label={t('Coach')} title={t('Coach')}><Icon name="sparkles" /></button>}
       <button className="iconbtn" onClick={planToolsSheet} aria-label={t('Share your plan')} title={t('Share your plan')}><Icon name="upload" /></button>
     </div>
+    {user?.wa && <div className="card" style={{ marginBottom: 12 }}>
+      <div className="tt">{t('Your plan is managed on WhatsApp')}</div>
+      <div className="sub">{t('Edits here are kept, but changing your days (HORÁRIO) or redoing your sign-up (REFAZER) on WhatsApp rebuilds the assistant’s routines and week.')}</div>
+    </div>}
     <div className="cols"><div>
       <h4 className="sec">{t('Week schedule')}</h4>
       <div className="list" style={{ display: 'flex', flexDirection: 'column' }}>

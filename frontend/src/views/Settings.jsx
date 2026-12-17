@@ -21,7 +21,7 @@ export default function Settings() {
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
   const config = useStore(s => s.config)
-  const { update, replaceState, setUser, pullState, pushState, signOut, signOutAll, resetDemo } = useStore()
+  const { update, replaceState, setUser, pullState, pushState, signOut, signOutAll, deleteAccount, resetDemo } = useStore()
   const toast = useUI(s => s.toast)
   const fileRef = useRef(null)
   const importRef = useRef(null)
@@ -69,6 +69,16 @@ export default function Settings() {
     },
   })
 
+  const deleteMine = () => confirmSheet({
+    title: t('Delete your account?'),
+    message: t('Deletes your profile, plans, workout history and WhatsApp conversation from the server, for good. This cannot be undone.'),
+    confirmText: t('Delete my account'), danger: true,
+    onConfirm: async () => {
+      try { await deleteAccount(); nav('/home'); toast(t('Account deleted')) }
+      catch (e) { toast(t('Could not delete the account — nothing was removed.')) }
+    },
+  })
+
   return <div className="narrow">
     <div className="hdr">
       <button className="iconbtn" onClick={() => nav('/home')} aria-label={t('Home')}><Icon name="chevronLeft" /></button>
@@ -92,6 +102,8 @@ export default function Settings() {
         {user.admin && <Row icon="wrench" iconTint="var(--indigo)" title={t('Admin dashboard')} accessory="chevron" onClick={() => nav('/admin')} />}
         <Row icon="signOut" iconTint="var(--red)" title={t('Sign out')} danger onClick={() => confirmSheet({ title: t('Sign out?'), message: t('Your data is synced to your profile first, then cleared from this device.'), confirmText: t('Sign out'), danger: true, onConfirm: () => { signOut(); nav('/home') } })} />
         <Row icon="shield" iconTint="var(--red)" title={t('Sign out everywhere')} subtitle={t('Ends this profile’s sessions on all your devices.')} danger onClick={signOutEverywhere} />
+        {!user.admin && <Row icon="trash" iconTint="var(--red)" title={t('Delete my account')} subtitle={t('Removes your profile and all its data from the server.')} danger onClick={deleteMine} />}
+        <Row icon="lock" iconTint="var(--grey)" title={t('Privacy')} subtitle={t('What is stored and how to delete it')} accessory="chevron" onClick={() => window.open('/privacidade.html', '_blank', 'noopener')} />
       </> : webauthnOK() ? <>
         <Row icon="sparkles" iconTint="var(--acc)" title={t('Create passkey profile')} subtitle={t('Keeps your data safe and separate per person.')} accessory="chevron" onClick={registerHere} />
         <Row icon="person" iconTint="var(--blue)" title={t('Sign in with passkey')} accessory="chevron" onClick={signInHere} />
