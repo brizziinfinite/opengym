@@ -62,7 +62,7 @@ services:
       retries: 10
 
   # Daily backup of ./data (users, plans, workouts, WhatsApp profiles) into ./backups as a
-  # dated tar.gz, keeping the last 30. Copy ./backups off the server (EasyPanel volume backup,
+  # dated tar.gz, deleted after 30 days (the privacy page promises this). Copy ./backups off the server (EasyPanel volume backup,
   # rclone to an S3/Storage Box, …) — a backup on the same disk is only half a backup.
   backup:
     image: postgres:16-alpine     # alpine + pg_dump
@@ -78,7 +78,7 @@ services:
           f=/backups/levanta-$$(date +%Y%m%d-%H%M).tar.gz
           tar -czf "$$f" -C / data --exclude='data/codex' --exclude='data/postgres' && echo "✓ backup $$f"
           [ -n "$$DATABASE_URL" ] && pg_dump "$$DATABASE_URL" | gzip > "$${f%.tar.gz}.sql.gz" && echo "✓ pg_dump"
-          ls -1t /backups/levanta-*.tar.gz /backups/levanta-*.sql.gz 2>/dev/null | tail -n +61 | xargs -r rm -f
+          find /backups -name 'levanta-*' -mtime +30 -delete
           sleep 86400
         done
 
