@@ -160,7 +160,8 @@ async function handle(msg) {
     user = createUser(msg.number, msg.name);
     return say(user, `Oi, ${first(user)}! 👋 Eu sou o *Levanta*, seu treinador pelo WhatsApp.\n\n` +
       'Eu monto seu treino, te lembro no horário certo e te mostro o que cada treino está fazendo por você. Você só precisa responder por aqui.\n\n' +
-      'Para montar um plano seguro vou te fazer algumas perguntas, inclusive de saúde. Esses dados ficam guardados só para isso, e você pode apagar tudo quando quiser escrevendo *APAGAR*.\n\n' +
+      'Para montar um plano seguro vou te fazer algumas perguntas, inclusive de saúde. Esses dados ficam guardados só para isso, e você pode apagar tudo quando quiser escrevendo *APAGAR*.\n' +
+      `Como cuidamos dos seus dados: ${D.origin}/privacidade.html\n\n` +
       'Podemos começar?\n*1* – Sim\n*2* – Agora não');
   }
   const t = norm(msg.text);
