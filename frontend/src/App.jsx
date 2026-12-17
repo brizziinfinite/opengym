@@ -29,6 +29,7 @@ import Coach from './views/Coach.jsx'
 import CoachIntake from './views/CoachIntake.jsx'
 import CoachProposal from './views/CoachProposal.jsx'
 import Welcome from './views/Welcome.jsx'
+import Privacy from './views/Privacy.jsx'
 
 bindUI(useUI)   // lets the shared controls open sheets without importing the store at module scope
 
@@ -60,6 +61,8 @@ function Shell() {
   useWakeLock(!!(S.active || S.spinning?.active?.running) && S.keepAwake !== false)
 
   const authed = user || isGuest
+  // Public: the WhatsApp onboarding links here before the person has any app account.
+  if (loc.pathname === '/privacidade') return <div id="app" className="vfade"><Privacy /></div>
   if (!ready && !authed) return (
     <div id="app">
       <div style={{ paddingTop: '44vh', display: 'flex', justifyContent: 'center', fontSize: 34, color: 'var(--label-3)' }}>

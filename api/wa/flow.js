@@ -141,10 +141,21 @@ function planSummary(S, p) {
     S.routines.map(r => `*${r.name}*\n${workoutText(S, r, p)}`).join('\n\n');
 }
 
+// The privacy page lives in the PWA (frontend/src/views/Privacy.jsx), public, no login needed.
+// Bump PRIVACY_VERSION when that page changes in substance: it is stored with each consent.
+const PRIVACY_VERSION = '2026-12-17';
+const privacyUrl = () => `${D.origin}/#/privacidade`;
+// LGPD art. 11, I: consent to health data has to be specific and stand out, so the question
+// names health data explicitly and points to the full policy before the person answers.
+const consentQ = () => 'Para montar um plano seguro vou te fazer algumas perguntas, inclusive sobre a sua *saúde*. ' +
+  'Uso essas informações só para montar e acompanhar seu treino, não compartilho com academias nem com ninguém para propaganda, e você pode apagar tudo quando quiser escrevendo *APAGAR*.\n\n' +
+  `Como cuido dos seus dados: ${privacyUrl()}\n\n` +
+  'Você concorda e podemos começar?\n*1* – Sim, concordo\n*2* – Agora não';
+
 const HELP = '*Comandos*\n' +
   '*HOJE* – treino de hoje\n*FIZ* – marcar o treino como feito\n*COMO 2* – ver como fazer o exercício 2\n*CAMINHEI 20* – registrar caminhada\n*PESO 82,5* – registrar seu peso\n' +
   '*RESUMO* – sua semana · *MÊS* – seu mês\n*PLANO* – ver o plano · *LINK* – abrir no app\n' +
-  '*HORÁRIO* – mudar dias/horário · *REFAZER* – refazer o cadastro\n*PAUSAR* / *VOLTAR* – pausar lembretes\n*PARAR* – não receber mais · *APAGAR* – apagar meus dados';
+  '*HORÁRIO* – mudar dias/horário · *REFAZER* – refazer o cadastro\n*PAUSAR* / *VOLTAR* – pausar lembretes\n*PARAR* – não receber mais · *APAGAR* – apagar meus dados\n*PRIVACIDADE* – como cuido dos seus dados';
 
 /* ---------------- entry point ---------------- */
 export function handleIncoming(msg) {
@@ -160,8 +171,7 @@ async function handle(msg) {
     user = createUser(msg.number, msg.name);
     return say(user, `Oi, ${first(user)}! 👋 Eu sou o *Levanta*, seu treinador pelo WhatsApp.\n\n` +
       'Eu monto seu treino, te lembro no horário certo e te mostro o que cada treino está fazendo por você. Você só precisa responder por aqui.\n\n' +
-      'Para montar um plano seguro vou te fazer algumas perguntas, inclusive de saúde. Esses dados ficam guardados só para isso, e você pode apagar tudo quando quiser escrevendo *APAGAR*.\n\n' +
-      'Podemos começar?\n*1* – Sim\n*2* – Agora não');
+      consentQ());
   }
   const t = norm(msg.text);
   const wa = user.wa || (user.wa = { step: 'active', tz: TZ });
@@ -190,7 +200,8 @@ async function handle(msg) {
   }
   if (wa.optedOut && /^(voltar|oi|ola)/.test(t)) { wa.optedOut = false; wa.paused = false; D.saveDb(); return say(user, 'Que bom te ver de volta! 💚 ' + (wa.step === 'active' ? 'Seus lembretes estão ligados de novo.' : 'Vamos continuar de onde paramos.')); }
   if (/^(ajuda|menu|comandos|\?)$/.test(t)) return say(user, HELP);
-  if (/^refazer$/.test(t)) { wa.step = 'consent'; wa.draft = {}; D.saveDb(); return say(user, 'Vamos refazer seu cadastro. Seu histórico de treinos continua salvo.\n\nPodemos começar?\n*1* – Sim\n*2* – Agora não'); }
+  if (/^(privacidade|lgpd|meus dados)$/.test(t)) return say(user, `Tudo sobre como cuido dos seus dados, o que guardo e como apagar: ${privacyUrl()}`);
+  if (/^refazer$/.test(t)) { wa.step = 'consent'; wa.draft = {}; D.saveDb(); return say(user, 'Vamos refazer seu cadastro. Seu histórico de treinos continua salvo.\n\n' + consentQ()); }
 
   if (wa.step === 'reschedule') return reschedule(user, msg);
   if (wa.step !== 'active') return onboarding(user, msg, t);
@@ -207,7 +218,7 @@ async function onboarding(user, msg, t) {
       if (isNo(t)) return say(user, 'Sem problemas! Quando quiser começar, é só responder *1*.');
       if (!isYes(t)) return say(user, 'Responda *1* para começar ou *2* para deixar para depois.');
       wa.consentAt = new Date().toISOString();
-      D.log?.consent(user.id, 'health-data-for-training-plan', { channel: 'whatsapp', text: 'consentiu ao responder 1 à mensagem de abertura' });
+      D.log?.consent(user.id, 'health-data-for-training-plan', { channel: 'whatsapp', text: 'consentiu ao responder 1 à mensagem de abertura', policy: PRIVACY_VERSION, url: privacyUrl() });
       return next('parq', '*Triagem de saúde* (PAR-Q)\nResponda com os *números* das perguntas em que a resposta é *sim* (ex.: _2 5_), ou *0* se nenhuma:\n\n' +
         PARQ.map((q, i) => `*${i + 1}.* ${q}`).join('\n'));
 
@@ -295,7 +306,7 @@ async function onboarding(user, msg, t) {
       return finishOnboarding(user);
     }
     default:
-      wa.step = 'consent'; D.saveDb(); return say(user, 'Vamos começar? *1* – Sim  *2* – Agora não');
+      wa.step = 'consent'; D.saveDb(); return say(user, consentQ());
   }
 }
 const conditionsQ = () => `Você tem alguma destas condições? Responda os números (ex.: _1 3_) ou *0* se nenhuma:\n${opts(CONDITIONS)}`;

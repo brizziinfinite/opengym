@@ -214,7 +214,8 @@ export default function Settings() {
 
     <div className="dim small" style={{ textAlign: 'center', marginTop: 4, lineHeight: 1.6 }}>
       Levanta · {t('free & open source (AGPL v3)')} · based on openGym<br />
-      <a href="https://github.com/brizziinfinite/opengym" target="_blank" rel="noopener">source code</a> · exercise data: hasaneyldrm/exercises-dataset (CC)
+      <a href="https://github.com/brizziinfinite/opengym" target="_blank" rel="noopener">source code</a> · exercise data: hasaneyldrm/exercises-dataset (CC)<br />
+      <a href="#/privacidade">Política de privacidade</a>
     </div>
   </div>
 }
