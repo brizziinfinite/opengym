@@ -22,6 +22,8 @@ const rel = ts => {
   if (s < 86400) return Math.floor(s / 3600) + 'h ago'
   return Math.floor(s / 86400) + 'd ago'
 }
+const WA_TINT = { active: 'var(--green)', onboarding: 'var(--blue)', paused: 'var(--label-3)', 'opted out': 'var(--label-3)', 'health hold': 'var(--red)' }
+const waTag = wa => wa && <span className="tag" style={{ marginLeft: 4, color: WA_TINT[wa.status] }}>WA {wa.status}{wa.status === 'onboarding' ? ' · ' + wa.step : ''}</span>
 const dur = ms => { const m = Math.max(0, Math.floor(ms / 60000)); return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h' + (m % 60) + 'm' }
 
 function UserDetail({ id, onChanged, close }) {
@@ -41,6 +43,7 @@ function UserDetail({ id, onChanged, close }) {
       {u.admin && <span className="tag acc">admin</span>}
       {u.disabled && <span className="tag" style={{ color: 'var(--red)' }}>disabled</span>}
       {u.invitedBy && <span className="tag">invite {u.invitedBy}</span>}
+      {u.wa && <>{waTag(u.wa)}<span className="tag">{u.wa.phone}</span><span className="tag">last msg {u.wa.lastInbound ? rel(Date.parse(u.wa.lastInbound)) : 'never'}</span>{u.wa.consentAt && <span className="tag">consent {fmtDate(u.wa.consentAt.slice(0, 10))}</span>}</>}
       <span className="tag">joined {u.created ? fmtDate(u.created.slice(0, 10)) : '—'}</span>
     </div>
     <div className="tiles" style={{ textAlign: 'left' }}>
@@ -108,6 +111,7 @@ export default function Admin() {
   const liveUsers = (users || []).filter(u => u.live)
   const activeCount = (users || []).filter(u => u.lastSync && Date.now() - u.lastSync < 7 * 86400000).length
   const disabledCount = (users || []).filter(u => u.disabled).length
+  const waUsers = (users || []).filter(u => u.wa)
 
   return <div className="narrow">
     <div className="hdr">
@@ -122,6 +126,8 @@ export default function Admin() {
       <div className="tile"><div className="l">Training now</div><div className="v" style={{ color: liveUsers.length ? 'var(--acc)' : undefined }}>{users ? liveUsers.length : '—'}</div></div>
       <div className="tile"><div className="l">Active 7d</div><div className="v">{users ? activeCount : '—'}</div></div>
       <div className="tile"><div className="l">Disabled</div><div className="v">{users ? disabledCount : '—'}</div></div>
+      <div className="tile"><div className="l">WhatsApp</div><div className="v">{users ? waUsers.length : '—'}</div></div>
+      <div className="tile"><div className="l">WA opted out</div><div className="v">{users ? waUsers.filter(u => u.wa.status === 'opted out').length : '—'}</div></div>
     </div>
 
     {liveUsers.length > 0 && <div className="card" style={{ borderColor: 'var(--acc)' }}>
@@ -140,7 +146,7 @@ export default function Admin() {
     <h4 className="sec">Users</h4>
     <div className="list">
       {(users || []).map(u => <div key={u.id} className="item" onClick={() => openUser(u.id)} style={u.disabled ? { opacity: .55 } : null}>
-        <div className="grow"><div className="tt">{u.live && <Icon name="dot" style={{ fontSize: 9, color: 'var(--green)', display: 'inline-block', marginRight: 5 }} />}{u.name} {u.admin && <span className="tag acc" style={{ marginLeft: 4 }}>admin</span>}{u.disabled && <span className="tag" style={{ marginLeft: 4, color: 'var(--red)' }}>off</span>}</div>
+        <div className="grow"><div className="tt">{u.live && <Icon name="dot" style={{ fontSize: 9, color: 'var(--green)', display: 'inline-block', marginRight: 5 }} />}{u.name} {u.admin && <span className="tag acc" style={{ marginLeft: 4 }}>admin</span>}{u.disabled && <span className="tag" style={{ marginLeft: 4, color: 'var(--red)' }}>off</span>}{waTag(u.wa)}</div>
           <div className="ss">{u.live ? 'training now · ' + u.live.name : u.workouts + ' workouts' + (u.lastWorkout ? ' · last ' + fmtDate(u.lastWorkout) : '') + ' · synced ' + rel(u.lastSync)}</div></div>
         {u.hasPush && <Icon name="bell" title="push enabled" style={{ fontSize: 15, color: 'var(--label-3)' }} />}<Icon name="chevronRight" className="chev" />
       </div>)}

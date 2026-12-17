@@ -55,6 +55,14 @@ try { db = JSON.parse(fs.readFileSync(dbFile, 'utf8')); } catch {}
 db.subs = db.subs || [];
 db.invites = db.invites || [];
 const isAdmin = user => !!user && (user.admin === true || ADMIN_UIDS.includes(user.id));
+// Admin view of a WhatsApp profile: where they are in the flow, without the full phone number.
+function waSummary(u) {
+  if (!u.phone) return null;
+  const wa = u.wa || {};
+  const status = wa.optedOut ? 'opted out' : wa.step === 'paused_health' ? 'health hold' : wa.paused ? 'paused'
+    : wa.step === 'active' || wa.step === 'reschedule' ? 'active' : 'onboarding';
+  return { status, step: wa.step || null, phone: '…' + u.phone.slice(-4), lastInbound: wa.lastInbound || null, consentAt: wa.consentAt || null };
+}
 // What the client learns about the signed-in user. `wa` = has a WhatsApp profile (Plan shows a notice).
 const publicUser = user => ({ id: user.id, name: user.name, admin: isAdmin(user), ...(user.phone ? { wa: true } : {}) });
 // With DATABASE_URL set, Postgres is the source of truth for this data and db.json becomes a
@@ -557,7 +565,8 @@ const routes = {
         lastWorkout: last ? last.d : null,
         lastSync: S._ts || null,
         hasPush: db.subs.some(s => s.userId === u.id),
-        live: livePresence(u.id)
+        live: livePresence(u.id),
+        wa: waSummary(u)
       };
     });
     json(res, 200, { users, invite_only: INVITE_ONLY, now: Date.now() });
@@ -571,7 +580,7 @@ const routes = {
     if (!u) return json(res, 404, { error: 'no such user' });
     const S = readState(u.id) || {};
     json(res, 200, {
-      user: { id: u.id, name: u.name, created: u.created || null, disabled: !!u.disabled, admin: isAdmin(u), invitedBy: u.invitedBy || null },
+      user: { id: u.id, name: u.name, created: u.created || null, disabled: !!u.disabled, admin: isAdmin(u), invitedBy: u.invitedBy || null, wa: waSummary(u) },
       unit: S.unit || 'kg',
       lastSync: S._ts || null,
       routines: (S.routines || []).map(r => ({ id: r.id, name: r.name, emoji: r.emoji, count: (r.ex || []).length })),
