@@ -55,6 +55,8 @@ try { db = JSON.parse(fs.readFileSync(dbFile, 'utf8')); } catch {}
 db.subs = db.subs || [];
 db.invites = db.invites || [];
 const isAdmin = user => !!user && (user.admin === true || ADMIN_UIDS.includes(user.id));
+// What the client learns about the signed-in user. `wa` = has a WhatsApp profile (Plan shows a notice).
+const publicUser = user => ({ id: user.id, name: user.name, admin: isAdmin(user), ...(user.phone ? { wa: true } : {}) });
 // With DATABASE_URL set, Postgres is the source of truth for this data and db.json becomes a
 // migration source (read once when the database is empty) plus a nightly fallback copy.
 // Writes are serialised so two saveDb() calls never interleave their transactions.
@@ -315,7 +317,17 @@ const routes = {
   'GET /api/me': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
-    json(res, 200, { user: { id: user.id, name: user.name, admin: isAdmin(user) } });
+    json(res, 200, { user: publicUser(user) });
+  },
+
+  // LGPD: a web user deletes their own account (WhatsApp users can also write APAGAR).
+  // Admins are refused so an instance can't lose its only owner by one tap.
+  'POST /api/account/delete': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    if (isAdmin(user)) return json(res, 403, { error: 'admins cannot delete their own account here' });
+    deleteUser(user.id);
+    json(res, 200, { ok: true }, { 'Set-Cookie': clearCookie });
   },
 
   'POST /api/register/options': async (req, res) => {
@@ -370,7 +382,7 @@ const routes = {
       transports: body.credential?.response?.transports || []
     });
     saveDb();
-    json(res, 200, { user: { id: user.id, name: user.name, admin: isAdmin(user) } }, { 'Set-Cookie': sessionCookie(user) });
+    json(res, 200, { user: publicUser(user) }, { 'Set-Cookie': sessionCookie(user) });
   },
 
   'POST /api/login/options': async (req, res) => {
@@ -409,7 +421,7 @@ const routes = {
     const user = db.users.find(u => u.id === cred.userId);
     if (!user) return json(res, 500, { error: 'user missing' });
     if (user.disabled) return json(res, 403, { error: 'this account has been disabled' });
-    json(res, 200, { user: { id: user.id, name: user.name, admin: isAdmin(user) } }, { 'Set-Cookie': sessionCookie(user) });
+    json(res, 200, { user: publicUser(user) }, { 'Set-Cookie': sessionCookie(user) });
   },
 
   'POST /api/logout': async (req, res) => json(res, 200, { ok: true }, { 'Set-Cookie': clearCookie }),

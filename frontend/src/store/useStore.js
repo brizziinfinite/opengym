@@ -151,6 +151,13 @@ export const useStore = create((set, get) => {
       clearLocalSession()
     },
 
+    // Deletes the account on the server (profile, plans, history, WhatsApp log). Not swallowed:
+    // on failure nothing local is cleared and the caller reports it.
+    async deleteAccount() {
+      await api('/api/account/delete', { method: 'POST', body: '{}' })
+      clearLocalSession()
+    },
+
     // Demo build only: drop the seeded example profile back in (Settings → "Reset demo data").
     // Dynamic import so the generator never ships in a self-hosted bundle.
     async resetDemo() {
