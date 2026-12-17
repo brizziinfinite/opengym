@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseDays, parseTime, parseBody, numbers, parseWeight, isYes, isNo } from '../wa/text.js';
-import { buildPlan, isSenior, pickDays, EX } from '../wa/plan.js';
+import { buildPlan, isSenior, pickDays, EX, shortRoutine } from '../wa/plan.js';
 import { parseWebhook } from '../wa/evolution.js';
 
 test('parses days, ranges and times the way people write them', () => {
@@ -86,4 +86,11 @@ test('beginners are capped at 3 strength days; 2 days means 7 compounds', () => 
   assert.equal(exercisesFor({ level: 'regular', days: [1, 4], sessionMin: 60 }), 7);
   const { routines } = buildPlan({ age: 30, level: 'regular', goal: 'muscle', setup: 'gym', days: [1, 4], sessionMin: 60, conditions: [] });
   routines.forEach(r => assert.ok(r.ex.length >= 7, r.name));
+});
+
+test('15-minute version: first 3 exercises, at most 2 sets, original untouched', () => {
+  const r = { id: 'a', name: 'A', ex: [{ id: 'x1', sets: 3 }, { id: 'x2', sets: 1 }, { id: 'x3', sets: 4 }, { id: 'x4', sets: 3 }] };
+  const s = shortRoutine(r);
+  assert.deepEqual(s.ex.map(e => [e.id, e.sets]), [['x1', 2], ['x2', 1], ['x3', 2]]);
+  assert.equal(r.ex.length, 4); assert.equal(r.ex[0].sets, 3);
 });

@@ -12,7 +12,7 @@
 import crypto from 'node:crypto';
 import { sendText, sendGif, mediaOf } from './evolution.js';
 import { detectEquipment, parseLog, geminiConfigured } from './gemini.js';
-import { buildPlan, exName, isSenior, EX } from './plan.js';
+import { buildPlan, exName, isSenior, EX, shortRoutine } from './plan.js';
 import { isYes, isNo, numbers, firstNumber, parseDays, parseTime, parseBody, parseWeight, norm, listDays, DAY_NAMES } from './text.js';
 import { week, month, benefitOf, goalLine, addDays } from './progress.js';
 import { nextPrescription, weeksAway } from './progression.js';
@@ -385,11 +385,21 @@ async function active(user, msg, t) {
     ev(user, 'checkin_no', {});
     const tomorrow = addDays(iso, 1);
     const r = effectiveRoutine(S, iso);
+    wa.offerShort = r ? iso : null;
+    const short = r ? '\n\nTem 15 minutos agora? Responda *15* que eu mando uma versão curta.' : '';
     if (r && !effectiveRoutine(S, tomorrow)) {
       S.dayPlan[tomorrow] = r.id;
       (S.waDayPlan = S.waDayPlan || {})[tomorrow] = { id: r.id, t: Date.now() };   // survives the web client's next upload
-      save(user, S); D.saveDb(); return say(user, `Tudo bem, acontece! Passei o *${r.name}* para amanhã (${DAY_NAMES[new Date(tomorrow + 'T12:00:00Z').getUTCDay()]}). Mesmo horário. 💪`); }
-    D.saveDb(); return say(user, 'Tudo bem, acontece! Amanhã a gente segue. Se sobrar 15 minutos hoje, só os 2 primeiros exercícios já valem. 💪');
+      save(user, S); D.saveDb(); return say(user, `Tudo bem, acontece! Passei o *${r.name}* para amanhã (${DAY_NAMES[new Date(tomorrow + 'T12:00:00Z').getUTCDay()]}). Mesmo horário. 💪` + short); }
+    D.saveDb(); return say(user, 'Tudo bem, acontece! Amanhã a gente segue. 💪' + short);
+  }
+  if (t === '15' && wa.offerShort === iso) {
+    const r = effectiveRoutine(S, iso);
+    wa.offerShort = null;
+    if (!r) { D.saveDb(); return say(user, 'Hoje não tem treino marcado. Descanse! 😉'); }
+    wa.short = iso; D.saveDb();
+    return say(user, `⏱️ *${r.name} — versão de 15 minutos*\n\n${workoutText(S, shortRoutine(r), wa.profile || {})}\n\n` +
+      'Descanse 45–60 s entre as séries. Quando terminar, escreva *FIZ*.');
   }
   // "fiz" / "1" after the check-in / free-text log
   if (/^(fiz|feito|treinei|1|done|terminei)\b/.test(t) || /\d+\s*x\s*\d+/.test(t)) return logWorkout(user, S, iso, msg.text, t);
@@ -417,12 +427,14 @@ async function logWorkout(user, S, iso, raw, t) {
   const r = effectiveRoutine(S, iso) || S.routines.find(x => x.id === S.workouts[S.workouts.length - 1]?.routineId) || S.routines[0];
   if (!r) return say(user, 'Você ainda não tem um plano. Escreva *REFAZER* para montar.');
   if (S.workouts.some(w => w.d === iso && w.src === 'wa' && w.routineId === r.id) && !/\d+\s*x\s*\d+/.test(t)) return say(user, 'Já anotei seu treino de hoje! ✅ Descanse bem.');
+  const short = user.wa.short === iso;
+  const ex = short ? shortRoutine(r).ex : r.ex;
   let parsed = null;
   if (/\d+\s*x\s*\d+|\d+\s*kg/.test(t) && geminiConfigured()) {
-    try { parsed = await parseLog(raw, r.ex.map(e => ({ id: e.id, name: exName(e.id, S) }))); } catch (e) { console.error('[wa] parseLog', e); }
+    try { parsed = await parseLog(raw, ex.map(e => ({ id: e.id, name: exName(e.id, S) }))); } catch (e) { console.error('[wa] parseLog', e); }
   }
-  const minutes = S.profile?.sessionMin || 45;
-  const entries = r.ex.map(e => {
+  const minutes = short ? 15 : S.profile?.sessionMin || 45;
+  const entries = ex.map(e => {
     const logged = parsed?.exercises?.find(x => x.id === e.id);
     if (logged) return { id: e.id, sets: logged.sets.map(s => ({ w: s.w, r: s.r, done: true })), target: { reps: e.reps, sets: e.sets } };
     if (e.mode === 'time') return { id: e.id, sets: Array.from({ length: e.sets }, () => ({ sec: e.sec, w: 0, done: true })), target: { sec: e.sec, sets: e.sets } };
@@ -431,22 +443,25 @@ async function logWorkout(user, S, iso, raw, t) {
     // a success, so a plain FIZ never raises the load by itself.
     return { id: e.id, sets: Array.from({ length: e.sets }, () => ({ w, r: e.reps, done: true })), target: { reps: e.reps, sets: e.sets }, unknown: true };
   });
+  // A short session is never evidence for progression (fewer sets than planned would read as a
+  // stall; an "easy" rating would read as a success), so it is stored as no-evidence.
+  if (short) entries.forEach(e => { e.unknown = true; });
   const end = Date.now();
   // PRs: heavier than anything logged before for that exercise
   const prs = entries.filter(e => { const mx = Math.max(0, ...e.sets.map(s => s.w || 0)); return mx > 0 && mx > lastWeight(S, e.id); }).map(e => e.id);
-  const w = { id: crypto.randomBytes(8).toString('hex'), d: iso, start: end - minutes * 60000, end, routineId: r.id, name: r.name, bw: null, entries, prs, src: 'wa' };
+  const w = { id: crypto.randomBytes(8).toString('hex'), d: iso, start: end - minutes * 60000, end, routineId: r.id, name: r.name, bw: null, entries, prs, src: 'wa', ...(short ? { short: true } : {}) };
   w.vol = entries.reduce((a, e) => a + e.sets.reduce((b, s) => b + (s.w || 0) * (s.r || 0), 0), 0);
   // replace an earlier chat log of the same session (a detailed log after a plain "FIZ")
   S.workouts = S.workouts.filter(x => !(x.d === iso && x.src === 'wa' && x.routineId === r.id));
   S.workouts.push(w);
   entries.forEach(e => { const mx = Math.max(0, ...e.sets.map(s => s.w || 0)); if (mx > 0 && mx > lastWeight(S, e.id)) S.exWeights[e.id] = { w: mx, d: iso }; });
   save(user, S);
-  user.wa.awaitCheckin = false; user.wa.awaitEffort = w.id; user.wa.safetyShown = true; D.saveDb();
+  user.wa.awaitCheckin = false; user.wa.awaitEffort = short ? false : w.id; user.wa.safetyShown = true; user.wa.short = null; D.saveDb();
   ev(user, 'workout_logged', { routine: r.name, detailed: !!parsed, prs: prs.length });
   D.log?.summary(user.id, buildSummary(user, S, iso));
   return say(user, `Boa, ${first(user)}! 🔥 *${r.name}* anotado.` +
     (prs.length ? `\n🏆 Recorde em: ${prs.map(id => exName(id, S)).join(', ')}!` : '') +
-    `\n\nDe *1 a 5*, quanto foi difícil?\n*1* muito fácil · *2* fácil · *3* no ponto · *4* difícil · *5* no limite`);
+    (short ? '\n\nVersão curta também conta. Amanhã a gente segue! 💪' : `\n\nDe *1 a 5*, quanto foi difícil?\n*1* muito fácil · *2* fácil · *3* no ponto · *4* difícil · *5* no limite`));
 }
 
 // Monthly functional tests (30-s sit-to-stand, then single-leg stance in seconds). Stored in
