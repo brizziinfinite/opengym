@@ -249,7 +249,8 @@ to the web app, where the same plan, workouts and charts are.
 2. Set `EVOLUTION_URL`, `EVOLUTION_INSTANCE`, `EVOLUTION_APIKEY`, `WA_WEBHOOK_TOKEN` and
    `GEMINI_API_KEY` in `.env` (see `.env.example`) and redeploy.
 3. In Evolution, point the instance webhook at `https://<your domain>/api/wa/webhook?token=<WA_WEBHOOK_TOKEN>`
-   with the `MESSAGES_UPSERT` event and "Webhook base64" on.
+   with the `MESSAGES_UPSERT` event. Leave "Webhook base64" off: nginx caps requests at 1 MB, and
+   the api fetches photos and voice notes from Evolution itself.
 4. Send "oi" to the number.
 
 Things to know before opening it to the public:
