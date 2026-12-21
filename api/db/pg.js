@@ -60,6 +60,16 @@ export async function connect() {
   return pool;
 }
 export const query = (text, params) => pool.query(text, params);
+// fn(q) runs on one connection between begin and commit; any throw rolls it back.
+export async function transaction(fn) {
+  const client = await pool.connect();
+  try {
+    await client.query('begin');
+    const out = await fn((text, params) => client.query(text, params));
+    await client.query('commit');
+    return out;
+  } catch (e) { await client.query('rollback').catch(() => {}); throw e; } finally { client.release(); }
+}
 
 /* ---------- load / save the db.json shape ---------- */
 const rowToUser = r => ({

@@ -162,6 +162,15 @@ export default function Home() {
 
     <ProgressCards />
 
+    {user?.nutri && <button type="button" className="card tappable home-nutri-card" onClick={() => nav('/nutrition')} aria-label="Abrir diário alimentar">
+      <span className="lrow-i"><Icon name="list" /></span>
+      <span className="home-nutri-text">
+        <span style={{ fontWeight: 600, display: 'block' }}>Alimentação</span>
+        <span className="muted small">Calorias e macros de hoje, registrados pelo WhatsApp</span>
+      </span>
+      <Icon name="chevronRight" className="chev" />
+    </button>}
+
     <button type="button" className="home-spin-feature" onClick={() => nav('/spinning')} aria-label="Abrir Spinning Studio">
       <span className="home-spin-icon"><Icon name="bike" /></span>
       <span className="home-spin-content">
