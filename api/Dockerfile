@@ -26,10 +26,12 @@ COPY db/ ./db/
 COPY coach/ ./coach/
 COPY wa/ ./wa/
 COPY spinning/ ./spinning/
+COPY nutri/ ./nutri/
 # Verify that the production image actually contains the Spinning AI route and
 # every static import it needs. Merely building server.js would not detect a
 # missing COPY, because the import is resolved only when Node starts.
 RUN node --input-type=module -e "const m = await import('./spinning/routes.js'); if (typeof m.spinningRoutes !== 'function') process.exit(1); console.log('Spinning route packaged')"
+RUN node --input-type=module -e "const m = await import('./nutri/intake.js'); const x = await import('./nutri/mcp.js'); if (typeof m.nutriEarly !== 'function' || typeof x.buildMcpServer !== 'function') process.exit(1); console.log('Nutrition layer packaged')"
 ENV NODE_ENV=production
 EXPOSE 3000
 CMD ["node", "server.js"]

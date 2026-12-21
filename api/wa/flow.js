@@ -16,6 +16,7 @@ import { buildPlan, exName, isSenior, EX, shortRoutine } from './plan.js';
 import { isYes, isNo, numbers, firstNumber, parseDays, parseTime, parseBody, parseWeight, norm, listDays, DAY_NAMES } from './text.js';
 import { week, month, benefitOf, goalLine, addDays } from './progress.js';
 import { nextPrescription, weeksAway } from './progression.js';
+import { nutriApplies, nutriEarly, nutriFallback } from '../nutri/intake.js';
 
 // Words that mean "stop the session and check on the person" — matched before any command,
 // answered with a fixed script the model never rewrites. Sources: ACSM signs to terminate
@@ -141,6 +142,10 @@ function planSummary(S, p) {
     S.routines.map(r => `*${r.name}*\n${workoutText(S, r, p)}`).join('\n\n');
 }
 
+const NUTRI_HELP = '\n\n*Alimentação*\nMe conte o que comeu (texto, áudio ou foto), ex.: _comi 150g de patinho e 2 conchas de feijão_\n' +
+  '*DIETA* – o dia até agora · *META 2200 P 160* – sua meta\n*ALIMENTO* – cadastrar algo do rótulo · *DESFAZER* – apagar o último registro';
+// What the food diary needs from the conversation (nutri/intake.js).
+const nutriCtx = user => ({ say, saveDb: () => D.saveDb(), today: () => today(user), now: () => D.userNow(user.wa?.tz || TZ), mediaOf, shrink });
 const HELP = '*Comandos*\n' +
   '*HOJE* – treino de hoje\n*FIZ* – marcar o treino como feito\n*COMO 2* – ver como fazer o exercício 2\n*CAMINHEI 20* – registrar caminhada\n*PESO 82,5* – registrar seu peso\n' +
   '*RESUMO* – sua semana · *MÊS* – seu mês\n*PLANO* – ver o plano · *LINK* – abrir no app\n' +
@@ -190,7 +195,8 @@ async function handle(msg) {
     D.saveDb(); return say(user, 'Ok, nada foi apagado.');
   }
   if (wa.optedOut && /^(voltar|oi|ola)/.test(t)) { wa.optedOut = false; wa.paused = false; D.saveDb(); return say(user, 'Que bom te ver de volta! 💚 ' + (wa.step === 'active' ? 'Seus lembretes estão ligados de novo.' : 'Vamos continuar de onde paramos.')); }
-  if (/^(ajuda|menu|comandos|\?)$/.test(t)) return say(user, HELP);
+  if (/^(ajuda|menu|comandos|\?)$/.test(t)) return say(user, HELP + (nutriApplies(user) ? NUTRI_HELP : ''));
+  if (msg.audio && !(wa.step === 'active' && nutriApplies(user))) return say(user, 'Ainda não consigo ouvir áudio por aqui 🙈 Me escreva, por favor.');
   if (/^refazer$/.test(t)) { wa.step = 'consent'; wa.draft = {}; D.saveDb(); return say(user, 'Vamos refazer seu cadastro. Seu histórico de treinos continua salvo.\n\nPodemos começar?\n*1* – Sim\n*2* – Agora não'); }
 
   if (wa.step === 'reschedule') return reschedule(user, msg);
@@ -342,6 +348,7 @@ async function active(user, msg, t) {
   const iso = today(user);
   const wa = user.wa;
 
+  if (await nutriEarly(user, msg, t, nutriCtx(user))) return;
   if (msg.image && !t) return say(user, 'Recebi a foto! Se quiser atualizar os aparelhos da academia, escreva *REFAZER*.');
   // The 1–5 rating only answers today's session. A rating left unanswered must not swallow
   // the next day's check-in reply ("1" = fiz, "2" = não deu) as a late score.
@@ -407,6 +414,7 @@ async function active(user, msg, t) {
   // "fiz" / "1" after the check-in / free-text log
   if (/^(fiz|feito|treinei|1|done|terminei)\b/.test(t) || /\d+\s*x\s*\d+/.test(t)) return logWorkout(user, S, iso, msg.text, t);
 
+  if (await nutriFallback(user, msg, t, nutriCtx(user))) return;
   return say(user, 'Não entendi 🤔 Escreva *AJUDA* para ver o que posso fazer.');
 }
 

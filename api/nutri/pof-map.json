@@ -1,0 +1,10 @@
+{
+  "_comment": "Vínculos TACO→POF fixados à mão (taco id → pof_food_id ou lista). Prevalecem sobre o casamento por nome do script de carga. Acrescente aqui quando uma medida caseira vier do item POF errado.",
+  "53": 8000105,
+  "54": 8001501,
+  "326": 7104301,
+  "327": 7104301,
+  "396": 7800302, "397": 7800302, "398": 7800302, "399": 7800302,
+  "411": 7800302, "412": 7800302, "413": 7800302, "414": 7800302,
+  "533": 6902901
+}

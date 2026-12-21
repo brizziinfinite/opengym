@@ -18,6 +18,9 @@ import { parseWebhook } from './wa/evolution.js';
 import { initFlow, handleIncoming } from './wa/flow.js';
 import { startScheduler } from './wa/scheduler.js';
 import * as pgdb from './db/pg.js';
+import { initNutri, getTools as nutriTools, nutriEnabledFor } from './nutri/index.js';
+import { buildMcpServer } from './nutri/mcp.js';
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 
 const PORT = +(process.env.PORT || 3000);
 const DATA = process.env.DATA_DIR || '/data';
@@ -64,7 +67,7 @@ function waSummary(u) {
   return { status, step: wa.step || null, phone: '…' + u.phone.replace(/@.*/, '').slice(-4), lastInbound: wa.lastInbound || null, consentAt: wa.consentAt || null };
 }
 // What the client learns about the signed-in user. `wa` = has a WhatsApp profile (Plan shows a notice).
-const publicUser = user => ({ id: user.id, name: user.name, admin: isAdmin(user), ...(user.phone ? { wa: true } : {}) });
+const publicUser = user => ({ id: user.id, name: user.name, admin: isAdmin(user), ...(user.phone ? { wa: true } : {}), ...(nutriEnabledFor(user) ? { nutri: true } : {}) });
 // With DATABASE_URL set, Postgres is the source of truth for this data and db.json becomes a
 // migration source (read once when the database is empty) plus a nightly fallback copy.
 // Writes are serialised so two saveDb() calls never interleave their transactions.
@@ -649,7 +652,7 @@ const routes = {
     const body = await readBody(req);
     json(res, 200, { ok: true });
     const msg = parseWebhook(body);
-    if (!msg || (!msg.text && !msg.image)) return;
+    if (!msg || (!msg.text && !msg.image && !msg.audio)) return;
     if (seenMsg.has(msg.msgId)) return;          // Evolution retries on slow answers
     seenMsg.add(msg.msgId); if (seenMsg.size > 5000) seenMsg.clear();
     handleIncoming(msg);
@@ -667,6 +670,38 @@ const routes = {
     res.writeHead(302, { Location: '/#/home', 'Set-Cookie': sessionCookie(user), 'Cache-Control': 'no-store' });
     res.end();
   },
+
+  /* ---------- Levanta: nutrition MCP (nutri/mcp.js) ---------- */
+  // One bearer token = one user (NUTRI_MCP_USER). Stateless Streamable HTTP: every POST is a
+  // full JSON-RPC exchange, so no session lives in memory between calls.
+  'POST /api/nutri/mcp': async (req, res) => {
+    const expect = process.env.NUTRI_MCP_TOKEN || '';
+    const got = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    if (!expect || !nutriTools() || got.length !== expect.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(expect)))
+      return json(res, 401, { error: 'unauthorized' });
+    const who = process.env.NUTRI_MCP_USER || '';
+    const user = db.users.find(u => !u.disabled && (u.id === who || u.phone === who));
+    if (!user) return json(res, 404, { error: 'NUTRI_MCP_USER not found' });
+    const body = await readBody(req);
+    const server = buildMcpServer(nutriTools(), user.id, { today: () => (userNow(user.wa?.tz || 'America/Sao_Paulo') || {}).date || new Date().toISOString().slice(0, 10) });
+    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+    res.on('close', () => { transport.close(); server.close(); });
+    await server.connect(transport);
+    await transport.handleRequest(req, res, body);
+  },
+  // The web app's read-only view of the diary (views/Nutrition.jsx). Logging stays on WhatsApp.
+  'GET /api/nutri/day': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    if (!nutriEnabledFor(user)) return json(res, 404, { error: 'nutrition off' });
+    const tz = user.wa?.tz || 'America/Sao_Paulo';
+    const today = (userNow(tz) || {}).date || new Date().toISOString().slice(0, 10);
+    const d = new URL(req.url, 'http://x').searchParams.get('d') || today;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return json(res, 400, { error: 'bad date' });
+    const [day, week] = await Promise.all([nutriTools().consultar_dia(user.id, { data: d }), nutriTools().consultar_semana(user.id, { data_ref: d })]);
+    json(res, 200, { today, day, week: { semana: week.semana, comida: { ...week.comida, dias: undefined }, treino: week.treino, peso: week.peso } });
+  },
+  'GET /api/nutri/mcp': async (req, res) => json(res, 405, { error: 'POST only (stateless MCP)' }),
 
   /* ---------- AI Coach ---------- */
   // Routes live in coach/routes.js and are handed the helpers above rather than importing
@@ -702,6 +737,7 @@ initFlow({ db: { get users() { return db.users; }, set users(v) { db.users = v; 
   origin: ORIGIN.replace(/\/+$/, ''), instructions: id => WA_INSTR[id],
   log: { message: pgdb.logMessage, event: pgdb.logEvent, consent: pgdb.logConsent, summary: pgdb.upsertSummary } });
 startScheduler({ db: { get users() { return db.users; } }, saveDb, readState, userNow });
+if (pgReady) await initNutri({ readState, writeState }).catch(e => console.error('[nutri] init failed', e.message));
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');

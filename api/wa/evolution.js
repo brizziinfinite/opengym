@@ -64,10 +64,10 @@ export async function sendGif(number, url, caption) {
   await call('/message/sendMedia', { number, mediatype: 'image', mimetype: 'image/gif', media: url, caption, fileName: 'exercicio.gif' });
 }
 
-// Media of an incoming message, as { base64, mimetype } — used for equipment photos.
+// Media of an incoming message, as { base64, mimetype } — equipment photos, plate photos, voice notes.
 export async function mediaOf(messageKeyId) {
   const r = await call('/chat/getBase64FromMediaMessage', { message: { key: { id: messageKeyId } }, convertToMp4: false });
-  return r && r.base64 ? { base64: r.base64, mimetype: r.mimetype || 'image/jpeg' } : null;
+  return r && r.base64 ? { base64: r.base64, mimetype: r.mimetype || 'application/octet-stream' } : null;
 }
 
 /* Who wrote: the address we answer to. WhatsApp is moving contacts to privacy ids ("…@lid")
@@ -99,5 +99,7 @@ export function parseWebhook(body) {
   const m = d.message || {};
   const text = m.conversation || m.extendedTextMessage?.text || m.imageMessage?.caption || m.buttonsResponseMessage?.selectedDisplayText || m.listResponseMessage?.title || '';
   const image = m.imageMessage ? { id: key.id, inlineBase64: m.base64 || d.base64 || null, mimetype: m.imageMessage.mimetype || 'image/jpeg' } : null;
-  return { number, name: d.pushName || '', text: String(text).trim(), image, msgId: key.id };
+  // Voice notes (ptt) and audio files: only the food diary uses them (nutri/intake.js).
+  const audio = m.audioMessage ? { id: key.id, inlineBase64: m.base64 || d.base64 || null, mimetype: m.audioMessage.mimetype || 'audio/ogg' } : null;
+  return { number, name: d.pushName || '', text: String(text).trim(), image, audio, msgId: key.id };
 }
