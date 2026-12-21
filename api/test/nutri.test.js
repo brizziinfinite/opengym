@@ -5,7 +5,7 @@ import path from 'node:path';
 
 // Env before any import that reads it at load time.
 process.env.GEMINI_API_KEY = process.env.GEMINI_API_KEY || 'test-key';
-process.env.NUTRI_USERS = '5511900000001';
+process.env.NUTRI_USERS = '+55 11 90000-0001';
 const FIX = new URL('./fixtures/taco/', import.meta.url).pathname;
 const fixtureFetch = async url => JSON.parse(fs.readFileSync(path.join(FIX, url.replace(/^.*?\/taco\//, '')), 'utf8'));
 
@@ -192,6 +192,7 @@ test('database: TACO load, tools, intake end to end', { skip: !url && 'PG_TEST_U
     const { nutriEarly, nutriFallback } = await import('../nutri/intake.js');
     assert.ok(nutriEnabledFor({ id: 'nu1', phone: '5511900000001' }));
     assert.ok(!nutriEnabledFor({ id: 'nu2', phone: '5511900000002' }), 'only NUTRI_USERS');
+    assert.ok(nutriEnabledFor({ id: 'x', phone: '551100000001' }), 'WhatsApp may drop the 9 after the area code');
     // Gemini over HTTP, stubbed: the message decides the answer.
     const realFetch = global.fetch;
     let answer = null;

@@ -11,7 +11,7 @@ estado do usuário (a mesma fonte do app e do comando `PESO`).
 ## Ligar
 
 1. `DATABASE_URL` e `GEMINI_API_KEY` já configurados (WhatsApp funcionando).
-2. No `.env`: `NUTRI_USERS=<seu número com DDI e DDD>` (ex.: `5511999999999`). Redeploy.
+2. No `.env`: `NUTRI_USERS=<seu número pessoal com DDI e DDD>` (ex.: `5511999999999`; com ou sem o 9 depois do DDD, tanto faz). Não é o número conectado na Evolution. Redeploy.
 3. No primeiro boot a api cria as tabelas e carrega a TACO + POF em segundo plano (~1 700 JSON
    estáticos de `brolesi.github.io/taco`, alguns segundos). Para recarregar à mão:
    `docker compose exec api node nutri/load-taco.mjs`.

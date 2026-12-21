@@ -9,10 +9,14 @@ import { SCHEMA } from './schema.js';
 import { loadTaco } from './taco.js';
 import { makeTools } from './tools.js';
 
-const LIST = (process.env.NUTRI_USERS || '').split(',').map(s => s.trim()).filter(Boolean);
+// Brazilian mobiles: WhatsApp often reports older numbers without the 9 after the area code
+// (5518 9 9784-4886 arrives as 551897844886). Compare both forms so either spelling in .env works.
+export const phoneKey = p => { const d = String(p || '').replace(/\D/g, ''); return /^55\d{2}9\d{8}$/.test(d) ? d.slice(0, 4) + d.slice(5) : d; };
+const RAW = (process.env.NUTRI_USERS || '').split(',').map(s => s.trim()).filter(Boolean);
+const LIST = new Set(RAW.flatMap(s => [s, phoneKey(s)]));
 export const nutriEnabledFor = user => !!user && pgdb.enabled() && ready &&
-  (LIST.includes('*') ? !!user.phone : LIST.includes(user.id) || (!!user.phone && LIST.includes(user.phone)));
-export const nutriConfigured = () => pgdb.enabled() && LIST.length > 0;
+  (LIST.has('*') ? !!user.phone : LIST.has(user.id) || (!!user.phone && LIST.has(phoneKey(user.phone))));
+export const nutriConfigured = () => pgdb.enabled() && RAW.length > 0;
 
 let ready = false, tools = null;
 export const getTools = () => tools;
