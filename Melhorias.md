@@ -11,6 +11,13 @@
 - [x] ~~Mensagem diária com treino + benefício, check-in, resumo semanal e mensal~~ 2026-09-29
 - [x] ~~Rebrand: nome Levanta e ícone novo~~ 2026-09-29
 
+## Nutrição (docs/NUTRITION.md)
+- [x] ~~Diário alimentar no WhatsApp: TACO + POF, texto/áudio/foto, confirmação abaixo de 0,8, META, ALIMENTO, DESFAZER, MCP e tela Alimentação~~ 2026-12-21
+- [ ] Teste real com o número do Brizzi (`NUTRI_USERS`) e ajuste do limiar `NUTRI_CONFIDENCE` depois de 2 semanas de uso
+- [ ] Fechamento das 21h no WhatsApp (só se houve registro no dia), usando o prompt `tecnico`
+- [ ] Código de barras / Open Food Facts para industrializados
+- [ ] Política de privacidade: citar o diário alimentar entre os dados tratados antes de abrir para outros usuários
+
 ## Média Prioridade
 - [ ] Validar o fix de i18n (commit 078e2a1) em deploy real: bloquear o chunk do locale no DevTools e confirmar que não trava mais em inglês
 - [x] ~~Parada de emergência (dor no peito, tontura…), limite de 3 dias para iniciante, caminhadas, condições novas (ombro, osteoporose, quadril, labirintite, evento recente, câncer)~~ 2026-09-29

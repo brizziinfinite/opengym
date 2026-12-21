@@ -8,7 +8,7 @@ const KEY = process.env.GEMINI_API_KEY || '';
 const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 export const geminiConfigured = () => !!KEY;
 
-async function generate(parts, schema) {
+export async function generate(parts, schema) {
   if (!KEY) throw new Error('GEMINI_API_KEY not set');
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: 'POST',
