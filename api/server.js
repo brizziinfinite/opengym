@@ -61,7 +61,7 @@ function waSummary(u) {
   const wa = u.wa || {};
   const status = wa.optedOut ? 'opted out' : wa.step === 'paused_health' ? 'health hold' : wa.paused ? 'paused'
     : wa.step === 'active' || wa.step === 'reschedule' ? 'active' : 'onboarding';
-  return { status, step: wa.step || null, phone: '…' + u.phone.slice(-4), lastInbound: wa.lastInbound || null, consentAt: wa.consentAt || null };
+  return { status, step: wa.step || null, phone: '…' + u.phone.replace(/@.*/, '').slice(-4), lastInbound: wa.lastInbound || null, consentAt: wa.consentAt || null };
 }
 // What the client learns about the signed-in user. `wa` = has a WhatsApp profile (Plan shows a notice).
 const publicUser = user => ({ id: user.id, name: user.name, admin: isAdmin(user), ...(user.phone ? { wa: true } : {}) });

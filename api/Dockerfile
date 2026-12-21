@@ -8,6 +8,8 @@ WORKDIR /app
 # libgcc/libstdc++ support the native runtimes on Alpine; bubblewrap enforces the Codex
 # workspace-only permission profile for agent-spawned commands on Linux.
 RUN apk add --no-cache bubblewrap libgcc libstdc++
+# ffmpeg turns the exercise GIFs into MP4 for WhatsApp (api/wa/evolution.js), which only animates video.
+RUN apk add --no-cache ffmpeg
 
 # Coach jobs run as this user, which is not root and cannot read /data (chmod 0700 at boot).
 # The Agent SDK runtime therefore sees its job's temp directory and nothing else — no state files, no
