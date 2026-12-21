@@ -142,6 +142,11 @@ function planSummary(S, p) {
     S.routines.map(r => `*${r.name}*\n${workoutText(S, r, p)}`).join('\n\n');
 }
 
+// The privacy page is frontend/public/privacidade.html. Bump PRIVACY_VERSION when it changes in
+// substance: each consent stores the version and link the person saw.
+const PRIVACY_VERSION = '2026-12-21';
+const privacyUrl = () => `${D.origin}/privacidade.html`;
+
 const NUTRI_HELP = '\n\n*Alimentação*\nMe conte o que comeu (texto, áudio ou foto), ex.: _comi 150g de patinho e 2 conchas de feijão_\n' +
   '*DIETA* – o dia até agora · *META 2200 P 160* – sua meta\n*ALIMENTO* – cadastrar algo do rótulo · *DESFAZER* – apagar o último registro';
 // What the food diary needs from the conversation (nutri/intake.js).
@@ -149,7 +154,7 @@ const nutriCtx = user => ({ say, saveDb: () => D.saveDb(), today: () => today(us
 const HELP = '*Comandos*\n' +
   '*HOJE* – treino de hoje\n*FIZ* – marcar o treino como feito\n*COMO 2* – ver como fazer o exercício 2\n*CAMINHEI 20* – registrar caminhada\n*PESO 82,5* – registrar seu peso\n' +
   '*RESUMO* – sua semana · *MÊS* – seu mês\n*PLANO* – ver o plano · *LINK* – abrir no app\n' +
-  '*HORÁRIO* – mudar dias/horário · *REFAZER* – refazer o cadastro\n*PAUSAR* / *VOLTAR* – pausar lembretes\n*PARAR* – não receber mais · *APAGAR* – apagar meus dados';
+  '*HORÁRIO* – mudar dias/horário · *REFAZER* – refazer o cadastro\n*PAUSAR* / *VOLTAR* – pausar lembretes\n*PARAR* – não receber mais · *APAGAR* – apagar meus dados\n*PRIVACIDADE* – como cuidamos dos seus dados';
 
 /* ---------------- entry point ---------------- */
 export function handleIncoming(msg) {
@@ -166,7 +171,7 @@ async function handle(msg) {
     return say(user, `Oi, ${first(user)}! 👋 Eu sou o *Levanta*, seu treinador pelo WhatsApp.\n\n` +
       'Eu monto seu treino, te lembro no horário certo e te mostro o que cada treino está fazendo por você. Você só precisa responder por aqui.\n\n' +
       'Para montar um plano seguro vou te fazer algumas perguntas, inclusive de saúde. Esses dados ficam guardados só para isso, e você pode apagar tudo quando quiser escrevendo *APAGAR*.\n' +
-      `Como cuidamos dos seus dados: ${D.origin}/privacidade.html\n\n` +
+      `Como cuidamos dos seus dados: ${privacyUrl()}\n\n` +
       'Podemos começar?\n*1* – Sim\n*2* – Agora não');
   }
   const t = norm(msg.text);
@@ -196,8 +201,9 @@ async function handle(msg) {
   }
   if (wa.optedOut && /^(voltar|oi|ola)/.test(t)) { wa.optedOut = false; wa.paused = false; D.saveDb(); return say(user, 'Que bom te ver de volta! 💚 ' + (wa.step === 'active' ? 'Seus lembretes estão ligados de novo.' : 'Vamos continuar de onde paramos.')); }
   if (/^(ajuda|menu|comandos|\?)$/.test(t)) return say(user, HELP + (nutriApplies(user) ? NUTRI_HELP : ''));
+  if (/^(privacidade|lgpd)$/.test(t)) return say(user, `O que guardamos, para quê e como apagar: ${privacyUrl()}`);
   if (msg.audio && !(wa.step === 'active' && nutriApplies(user))) return say(user, 'Ainda não consigo ouvir áudio por aqui 🙈 Me escreva, por favor.');
-  if (/^refazer$/.test(t)) { wa.step = 'consent'; wa.draft = {}; D.saveDb(); return say(user, 'Vamos refazer seu cadastro. Seu histórico de treinos continua salvo.\n\nPodemos começar?\n*1* – Sim\n*2* – Agora não'); }
+  if (/^refazer$/.test(t)) { wa.step = 'consent'; wa.draft = {}; D.saveDb(); return say(user, 'Vamos refazer seu cadastro. Seu histórico de treinos continua salvo.\n' + `Como cuidamos dos seus dados: ${privacyUrl()}\n\n` + 'Podemos começar?\n*1* – Sim\n*2* – Agora não'); }
 
   if (wa.step === 'reschedule') return reschedule(user, msg);
   if (wa.step !== 'active') return onboarding(user, msg, t);
@@ -214,7 +220,7 @@ async function onboarding(user, msg, t) {
       if (isNo(t)) return say(user, 'Sem problemas! Quando quiser começar, é só responder *1*.');
       if (!isYes(t)) return say(user, 'Responda *1* para começar ou *2* para deixar para depois.');
       wa.consentAt = new Date().toISOString();
-      D.log?.consent(user.id, 'health-data-for-training-plan', { channel: 'whatsapp', text: 'consentiu ao responder 1 à mensagem de abertura' });
+      D.log?.consent(user.id, 'health-data-for-training-plan', { channel: 'whatsapp', text: 'consentiu ao responder 1 à mensagem de abertura', policy: PRIVACY_VERSION, url: privacyUrl() });
       return next('parq', '*Triagem de saúde* (PAR-Q)\nResponda com os *números* das perguntas em que a resposta é *sim* (ex.: _2 5_), ou *0* se nenhuma:\n\n' +
         PARQ.map((q, i) => `*${i + 1}.* ${q}`).join('\n'));
 
