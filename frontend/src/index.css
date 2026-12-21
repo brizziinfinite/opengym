@@ -1311,3 +1311,42 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .spin-visual-progress > div {transition:none;}
 }
+
+/* ---------------------------------------------------------- nutrition -- */
+/* Food diary (views/Nutrition.jsx): read on a phone, numbers first, names allowed to wrap. */
+.nutri-num { font-variant-numeric:tabular-nums;white-space:nowrap; }
+.nutri-daybar { display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px; }
+.nutri-daybar .iconbtn:disabled { opacity:.3; }
+.nutri-daylabel { font-weight:600;font-size:16px;text-transform:capitalize;min-width:0;text-align:center; }
+.nutri-kcal { display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px; }
+.nutri-kcal-main { display:flex;align-items:baseline;gap:6px;min-width:0; }
+.nutri-kcal-value { font-size:44px;font-weight:700;letter-spacing:-.04em;line-height:1; }
+.nutri-kcal-unit { font-size:15px;color:var(--label-2); }
+.nutri-kcal-side { color:var(--label-2);text-align:right;min-width:0; }
+.nutri-macro { margin-top:12px; }
+.nutri-macro-head { display:flex;justify-content:space-between;gap:10px;font-size:15px;margin-bottom:6px; }
+.nutri-macro-label { min-width:0; }
+.nutri-of { color:var(--label-2); }
+.nutri-bar { height:6px;border-radius:99px;background:var(--surface-3);overflow:hidden; }
+.nutri-bar span { display:block;height:100%;border-radius:99px;transition:width var(--med) var(--ease); }
+.nutri-hint { margin-top:14px; }
+.nutri-empty { display:flex;gap:12px;align-items:flex-start; }
+.nutri-meal { padding:16px 18px; }
+.nutri-meal-head { display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px; }
+.nutri-meal-title { font-weight:650;font-size:17px;letter-spacing:-.02em; }
+.nutri-meal-kcal { color:var(--label-2);font-size:14px; }
+.nutri-items { list-style:none;margin:0;padding:0; }
+.nutri-item { display:flex;align-items:center;gap:12px;padding:10px 0;border-top:var(--hair) solid var(--sep); }
+.nutri-item:first-child { border-top:0; }
+.nutri-item-text { flex:1;min-width:0; }
+.nutri-item-name { font-size:15px;line-height:1.3;overflow-wrap:anywhere; }
+.nutri-item-text .small { margin-top:2px;white-space:normal; }
+.nutri-item-kcal { font-size:15px;font-weight:600; }
+.nutri-week-title { margin-bottom:10px; }
+.nutri-week-grid { display:grid;grid-template-columns:1fr 1fr;gap:14px 12px; }
+.nutri-week-grid > div { min-width:0;display:flex;flex-direction:column;gap:2px; }
+.nutri-week-grid strong { font-size:22px;font-weight:650;letter-spacing:-.03em; }
+.nutri-week-grid span { font-size:13px;color:var(--label-2); }
+.nutri-source { margin:6px 4px 24px;line-height:1.4; }
+.home-nutri-card { display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:var(--label);cursor:pointer; }
+.home-nutri-card .home-nutri-text { flex:1;min-width:0; }
