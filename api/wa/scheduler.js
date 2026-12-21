@@ -39,12 +39,12 @@ export function startScheduler({ db, saveDb, readState, userNow }) {
           const rid = ov === 'rest' ? null : (ov && S.routines?.some(r => r.id === ov) ? ov : S.week?.[now.weekday]);
           const r = rid ? (S.routines || []).find(x => x.id === rid) : null;
           if (r && !doneToday && wa.lastDaily !== now.date && inWindow(now.hhmm, time)) {
-            wa.lastDaily = now.date; out.push(dailyMessage(user, S, r));
+            wa.lastDaily = now.date; wa.awaitEffort = false; out.push(dailyMessage(user, S, r));
           }
           const checkAt = Math.min(minutes(time) + 180, 21 * 60 + 30);
           const checkHH = String(Math.floor(checkAt / 60)).padStart(2, '0') + ':' + String(checkAt % 60).padStart(2, '0');
           if (r && wa.lastDaily === now.date && !doneToday && wa.lastCheckin !== now.date && inWindow(now.hhmm, checkHH, 60)) {
-            wa.lastCheckin = now.date; wa.awaitCheckin = true;
+            wa.lastCheckin = now.date; wa.awaitCheckin = true; wa.awaitEffort = false;   // a stale 1–5 must not eat this answer
             out.push('Conseguiu treinar hoje? 💪\n*1* – Sim, fiz!\n*2* – Não deu hoje');
           }
         }

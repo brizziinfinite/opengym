@@ -350,6 +350,9 @@ async function active(user, msg, t) {
 
   if (await nutriEarly(user, msg, t, nutriCtx(user))) return;
   if (msg.image && !t) return say(user, 'Recebi a foto! Se quiser atualizar os aparelhos da academia, escreva *REFAZER*.');
+  // The 1–5 rating only answers today's session. A rating left unanswered must not swallow
+  // the next day's check-in reply ("1" = fiz, "2" = não deu) as a late score.
+  if (wa.awaitEffort && (wa.awaitCheckin || S.workouts.find(x => x.id === wa.awaitEffort)?.d !== iso)) { wa.awaitEffort = false; D.saveDb(); }
   if (wa.awaitEffort && /^[1-5]$/.test(t)) return rateEffort(user, S, iso, +t);
   if (wa.awaitTest && /^\d{1,3}$/.test(t)) return recordTest(user, S, iso, +t);
   const como = t.match(/^(como|video|vídeo|ver)\s*(\d{1,2})$/);
