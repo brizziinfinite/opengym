@@ -144,7 +144,7 @@ function planSummary(S, p) {
 
 // The privacy page is frontend/public/privacidade.html. Bump PRIVACY_VERSION when it changes in
 // substance: each consent stores the version and link the person saw.
-const PRIVACY_VERSION = '2026-12-17';
+const PRIVACY_VERSION = '2026-12-21';
 const privacyUrl = () => `${D.origin}/privacidade.html`;
 
 const NUTRI_HELP = '\n\n*Alimentação*\nMe conte o que comeu (texto, áudio ou foto), ex.: _comi 150g de patinho e 2 conchas de feijão_\n' +
