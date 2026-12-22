@@ -37,6 +37,16 @@
 - [ ] Gerar uma aula de ponta a ponta com o provedor de IA real (até agora só fixture)
 - [x] ~~CI rodando no GitHub (Actions liberado no fork)~~ 2026-12-17 — primeira execução verde no PR #8
 
+## Módulo Ao ar livre (GPS, trilhas, mapas) — plano 2026-12-21
+Plano completo: `docs/plano-ao-ar-livre.md` e [Claude Doc](https://claude.ai/artifact/Vy8Af8aS212yrETY1nFRG6). Dados abertos (OpenStreetMap, Protomaps, Copernicus), nada copiado do AllTrails.
+- [ ] Fase 1 — Gravar atividade com GPS (caminhada, corrida, trilha, pedal): MapLibre + PMTiles próprio, GPS em segundo plano no app nativo, Postgres → imagem PostGIS, entra no histórico/coach/WhatsApp (1–2 semanas)
+- [ ] Fase 2 — Importar do Health Connect / Apple Saúde e de arquivos GPX/FIT, sem duplicar (~1 semana)
+- [ ] Fase 3 — Descobrir trilhas: extrato OSM do Brasil no PostGIS, filtros por distância/dificuldade (`sac_scale`)/tipo, relatos e fotos com moderação (2–3 semanas)
+- [ ] Fase 4 — Mapa offline por área + alerta de saída de rota (50 m) (1–2 semanas)
+- [ ] Fase 5 — Criar e editar rotas com BRouter self-hosted (~1 semana)
+- [ ] LGPD: política com localização/trajetos/saúde + novo PRIVACY_VERSION, zona de privacidade de 300 m, atividades privadas por padrão, Apagar conta inclui trajetos
+- [ ] Decidir: nome do módulo, hospedagem do mapa (disco ou bucket), contas Apple/Google Play, esportes da fase 1, se o Gemini pode ler trajetos e saúde
+
 ## Baixa Prioridade / Backlog
 - [ ] Lembrete de hidratação/sono opcional
 - [ ] Desafios semanais e metas por grupo (família/amigos)
